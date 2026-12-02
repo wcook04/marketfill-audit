@@ -1,0 +1,67 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check layout and build distributions
+        run: |
+          python tools/check_layout.py
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          python tools/check_layout.py --dist dist
+      - name: Test the installed wheel outside the checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/marketfill-wheel"
+          wheel_bin="$RUNNER_TEMP/marketfill-wheel/bin"
+          "$wheel_bin/python" -m pip install --no-deps --no-index dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$wheel_bin/python" -I -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+          "$wheel_bin/marketfill-audit" demo paired-quote --format json > paired-quote.json
+          "$wheel_bin/marketfill-audit" demo rule-risk --format json > rule-risk.json
+          "$wheel_bin/marketfill-audit" demo payroll --format json > payroll.json
+          "$wheel_bin/marketfill-audit" example paired-quote > example.json
+          "$wheel_bin/marketfill-audit" audit example.json --format json > audit.json
+          "$wheel_bin/marketfill-audit" links \
+            --decisions "$GITHUB_WORKSPACE/examples/payroll-vintages/decisions.csv" \
+            --features "$GITHUB_WORKSPACE/examples/payroll-vintages/features.csv" \
+            --max-age-ms 3456000000 --format json > links.json
+          "$wheel_bin/python" -I - <<'PY'
+          import json
+          from pathlib import Path
+
+          def read_json(name):
+              return json.loads(Path(f'{name}.json').read_text(encoding='utf-8'))
+
+          quote = read_json('paired-quote')
+          assert quote['decisions'] == read_json('audit')['decisions']
+          comparison = quote['decisions'][0]['comparisons'][0]
+          assert comparison['receipt_status'] == 'no_modeled_surplus'
+          assert comparison['event_status'] == 'modeled_surplus'
+          assert comparison['clock_witness']['late_by_ms'] == 80
+          rule_risk = read_json('rule-risk')['decisions'][0]['comparisons'][0]
+          assert rule_risk['receipt_worst_net'] == '-9.6'
+          payroll = read_json('payroll')
+          links = read_json('links')
+          assert payroll['rows'] == links['rows']
+          first = links['rows'][0]
+          assert first['decision_id'] == 'early-revised'
+          assert set(first['original_issues']) == {'future_source', 'late_receipt'}
+          assert first['replacement_candidates'][0]['value'] == '353000'
+          PY

@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "marketfill-audit"
+version = "0.1.0"
+description = "Replay prediction-market claims against saved evidence and audit decision-time feature links."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "docs/data-and-licenses.md"]
+dependencies = []
+
+[project.scripts]
+marketfill-audit = "marketfill_audit.cli:main"
+
+[project.urls]
+Repository = "https://github.com/wcook04/marketfill-audit"
+Issues = "https://github.com/wcook04/marketfill-audit/issues"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/.github",
+  "/.gitignore",
+  "/CONTRIBUTING.md",
+  "/LICENSE",
+  "/README.md",
+  "/SECURITY.md",
+  "/docs",
+  "/examples",
+  "/pyproject.toml",
+  "/src/marketfill_audit",
+  "/tests",
+  "/tools/check_layout.py",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/marketfill_audit"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples/paired-quote.json" = "marketfill_audit/examples/paired-quote.json"
+"examples/rule-risk.json" = "marketfill_audit/examples/rule-risk.json"
+"examples/payroll-vintages/decisions.csv" = "marketfill_audit/examples/payroll-vintages/decisions.csv"
+"examples/payroll-vintages/features.csv" = "marketfill_audit/examples/payroll-vintages/features.csv"

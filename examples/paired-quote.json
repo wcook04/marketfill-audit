@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "title": "Can you buy a dollar of payout for 95 cents?",
+  "currency": "USD",
+  "assumptions": [
+    "These invented full-book snapshots describe two complementary tickets in the same fictional contract. One of them pays one dollar.",
+    "The purchase uses the displayed asks for equal quantities of both tickets. The modeled fee is half a cent per share on each leg.",
+    "The clocks share a time base. Orders, cancellations during execution, funding costs and time to settlement are outside this calculation."
+  ],
+  "legs": ["Yes", "No"],
+  "states": {"Yes wins": {"Yes": "1", "No": "0"}, "No wins": {"Yes": "0", "No": "1"}},
+  "fees": {"Yes": {"model": "per_share", "rate": "0.005"}, "No": {"model": "per_share", "rate": "0.005"}},
+  "max_age_ms": 1000,
+  "max_skew_ms": 250,
+  "snapshots": [
+    {"leg": "Yes", "event_ms": 1700000000950, "received_ms": 1700000000960, "bids": [["0.45","70"]], "asks": [["0.47","10"],["0.51","60"]]},
+    {"leg": "No", "event_ms": 1700000000920, "received_ms": 1700000000930, "bids": [["0.44","80"]], "asks": [["0.55","80"]]},
+    {"leg": "No", "event_ms": 1700000000990, "received_ms": 1700000001080, "bids": [["0.44","80"]], "asks": [["0.48","10"],["0.53","60"]]}
+  ],
+  "decisions": [
+    {"id": "before-delivery", "at_ms": 1700000001000, "sizes": ["10","50","120"]},
+    {"id": "after-delivery", "at_ms": 1700000001090, "sizes": ["10","50","120"]}
+  ]
+}

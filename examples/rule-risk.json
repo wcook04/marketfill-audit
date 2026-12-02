@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "title": "Can the first and final measurements leave both tickets unpaid?",
+  "currency": "USD",
+  "assumptions": [
+    "Two fictional contracts use the same threshold. The first ticket pays one dollar if the initial reading exceeds ten. The second pays one dollar if the final reading is at most ten.",
+    "Both readings are eventually published. Each can independently lie on either side of ten. Prices, times and fees are invented."
+  ],
+  "legs": ["Initial above", "Final at most"],
+  "states": {
+    "Both readings above": {"Initial above":"1","Final at most":"0"},
+    "Both readings at most ten": {"Initial above":"0","Final at most":"1"},
+    "Revised down through ten": {"Initial above":"1","Final at most":"1"},
+    "Revised up through ten": {"Initial above":"0","Final at most":"0"}
+  },
+  "notes": {"Revised up through ten":"An initial reading of 9 followed by a final reading of 11 leaves both tickets unpaid."},
+  "fees": {"Initial above":{"model":"per_share","rate":"0.005"},"Final at most":{"model":"per_share","rate":"0.005"}},
+  "max_age_ms": 1000,
+  "max_skew_ms": 250,
+  "snapshots": [
+    {"leg":"Initial above","event_ms":1700000000950,"received_ms":1700000000960,"bids":[["0.45","70"]],"asks":[["0.47","10"]]},
+    {"leg":"Final at most","event_ms":1700000000990,"received_ms":1700000001000,"bids":[["0.44","80"]],"asks":[["0.48","10"]]}
+  ],
+  "decisions": [{"id":"same-threshold","at_ms":1700000001090,"sizes":["10"]}]
+}

@@ -1,0 +1,4 @@
+id,series,event_ms,decision_ms,feature_id
+early-revised,us-nonfarm-payroll-change-2024-01,1709904599000,1709904599000,bls-2024-03-08
+early-original,us-nonfarm-payroll-change-2024-01,1709904599000,1709904599000,bls-2024-02-02
+late-revised,us-nonfarm-payroll-change-2024-01,1709904601000,1709904601000,bls-2024-03-08
