@@ -12,6 +12,9 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "docs/data-and-licenses.md"]
 dependencies = []
 
+[project.optional-dependencies]
+openmarket = ["duckdb==2.0.1"]
+
 [project.scripts]
 marketfill-audit = "marketfill_audit.cli:main"
 

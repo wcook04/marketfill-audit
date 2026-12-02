@@ -1,59 +1,55 @@
 # MarketFill Audit
 
-MarketFill Audit checks whether a trading strategy could have seen a price or a piece of data when it made a decision. It replays recorded quotes at the requested trade size and flags data that arrived too late for a backtest to use.
+MarketFill Audit compares the prices in a backtest with the prices your recorder had received at each decision. You can also use it to check how much a proposed prediction-market trade would cost at a given size, including fees.
 
-## How a late quote turns a 40¢ gain into a 30¢ loss
+## The Bitcoin price arrived late in 584 Polymarket matches
 
-Suppose you buy one **Yes** share and one **No** share on the same question. Exactly one pays $1. In this fictional market, Yes costs 47¢ and the exchange timestamps a new No price of 48¢ just before your strategy decides to buy. Add 1¢ in fees and the pair appears to cost 96¢.
+On May 14, 2026, Gregory Young’s OpenMarket recorder captured quotes from four Polymarket Bitcoin markets alongside Binance BTC/USDT prices. We tested a simple backtest assumption: **if you made a decision when a Polymarket quote reached the recorder, could you have used the Bitcoin price paired with it?**
 
-Your recorder received the 48¢ quote **80 milliseconds after the decision**. The No price it had at the time was 55¢. For ten pairs, that changes the result:
+In one pair, the Binance timestamp was **14 milliseconds earlier** than the Polymarket timestamp. Yet the Binance price of **80,947.47 USDT** reached the recorder **78 milliseconds after** the Polymarket quote. The latest eligible Bitcoin price was **80,949.29**.
 
-| Quotes used for ten pairs | Yes | No | Total fees | Cost | Payout | Net |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Latest by exchange timestamp | 47¢ | 48¢ | 10¢ | $9.60 | $10.00 | **+$0.40** |
-| Latest received by the strategy | 47¢ | 55¢ | 10¢ | $10.30 | $10.00 | **−$0.30** |
+Of 1,769 published pairs, **1,034** linked to a Binance tick timestamped at or within 750 milliseconds before the Polymarket observation. Here is what the recorder had received for those 1,034 pairs.
 
-The cheaper quote eventually arrives, but only ten No shares are offered at 48¢. Buying fifty pairs at the displayed prices would lose $1.60 after fees. The calculation uses the recorded book. To establish what an order actually filled at, you need execution records. [See every price, quantity and timestamp](examples/paired-quote.json)
+| At the decision time | Pairs |
+| --- | ---: |
+| Binance price had reached the recorder by the time the Polymarket quote arrived | 450 |
+| Binance price arrived too late | **584** |
 
-## Quick start
+For **552 of those 584** late matches, the recorder already had another BTC price within the window. In **336** cases, the original price fell outside the entire range of replacements tied for the latest eligible timestamp. Checking delivery time changed the price a backtest could use.
 
-With Git and Python 3.11 or newer, run these commands in a virtual environment. The examples run offline after installation.
+The paired observations span 49.7 seconds on one recorder. Several contracts share the same Bitcoin ticks. OpenMarket published the pairs for studying timing across feeds. We tested their use as inputs to a decision, without simulating trades or estimating profit. [Public dataset at the tested revision](https://huggingface.co/datasets/gregyoung14/openmarket-btc-polymarket/tree/74502466d1a7cef56395bfd8d0b465fbebc849cf) · [Method and full output](examples/openmarket-btc/README.md)
+
+### Reproduce the result
+
+With Git and Python 3.11 or newer, run these commands in a virtual environment:
 
 ```sh
-python -m pip install "git+https://github.com/wcook04/marketfill-audit.git"
-marketfill-audit demo
+git clone https://github.com/wcook04/marketfill-audit.git
+cd marketfill-audit
+python -m pip install '.[openmarket]'
+python examples/openmarket-btc/reproduce.py
 ```
 
-The first two rows show the difference between the clocks. Amounts are net dollars for the whole purchase.
-
-```text
-Decision         Shares/leg  Event time          Received by cutoff
-before-delivery  10          +0.4                -0.3
-before-delivery  50          -1.6                -3.1
-```
-
-Two other examples run from the same installation:
-
-- `marketfill-audit demo payroll` checks the January 2024 U.S. payroll estimate. One second before the revision was published, the available figure was **353,000 jobs added**. A model using **229,000** at that moment had used the later release. The example uses BLS publication times as a proxy for availability. [Original releases and reproduction steps](examples/payroll-vintages/README.md)
-- `marketfill-audit demo rule-risk` checks two tickets with the same threshold. One pays if the first reading exceeds ten. The other pays if the final reading is ten or less. A revision from 9 to 11 leaves both tickets worthless. [Payouts for all four outcomes](examples/rule-risk.json)
+The script downloads three small public files, verifies their SHA-256 hashes and runs the same feature audit you can use on your own data. Add `--rows` for a CSV with every pair, both clocks and the eligible replacement prices. The inputs come directly from the publisher and are removed when the run ends.
 
 ## Use your own data
 
-**To check a trade**, export your recorder's full order-book snapshots to CSV. Fill in the claim template with the contracts, decision times, sizes, fees and possible payouts. The JSON result lists the price levels used for each purchase and the net amount in each settlement state. [Claim template fields](docs/quote-claims.md) · [Snapshot CSV format](docs/book-csv.md)
-
-```sh
-marketfill-audit example paired-quote --without-books > claim.json
-# Edit claim.json to match your contracts and decision times.
-marketfill-audit audit claim.json --books books.csv --format json > result.json
-```
-
-**To check a data feed**, supply the observation ID your model used for each decision and the time each observation arrived. The output names each late observation and any earlier value the model could have used within your time window. This command allows observations up to 750 milliseconds old. [CSV columns and timing rules](docs/feature-links.md)
+**Check a signal for look-ahead.** Supply two CSVs: the observation ID your model used for each decision, and the timestamped observations it could have used. The output names each late input and any eligible replacement within your chosen window. [CSV columns and timing rules](docs/feature-links.md)
 
 ```sh
 marketfill-audit links --decisions decisions.csv --features observations.csv \
   --max-age-ms 750 --format csv > audited-links.csv
 ```
 
-Both commands support text, JSON and CSV. In Python, import `audit_case` or `audit_links` from `marketfill_audit`. The package uses the standard library.
+**Check the cost of a trade.** The offline demo starts with a fictional market where buying ten Yes/No pairs pays $10. A backtest priced the purchase at $9.60. The quotes received by the decision priced it at $10.30. To check a trade of your own, edit the claim template and supply the price levels from your recorder. [Claim fields](docs/quote-claims.md) · [Book CSV format](docs/book-csv.md)
 
-[Source](src/marketfill_audit/) · [Examples](examples/) · [Tests](tests/) · [Related quant tools and venue data](docs/prior-art.md) · [Contributing](CONTRIBUTING.md) · [Apache 2.0 license](LICENSE) · [Data sources and rights](docs/data-and-licenses.md)
+```sh
+marketfill-audit demo
+marketfill-audit example paired-quote --without-books > claim.json
+# Edit claim.json to match your contracts, fees, sizes and decision times.
+marketfill-audit audit claim.json --books books.csv --format json > result.json
+```
+
+Both commands support text, JSON and CSV. For the CLI and offline demos alone, install with `python -m pip install .` from the checkout. The core package uses the standard library. DuckDB reads Parquet for the OpenMarket example.
+
+[Examples](examples/README.md) · [Documentation](docs/README.md) · [Source](src/marketfill_audit/) · [Tests](tests/) · [Contributing](CONTRIBUTING.md) · [Apache 2.0 license](LICENSE) · [Data rights](docs/data-and-licenses.md)

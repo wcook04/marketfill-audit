@@ -1,12 +1,16 @@
 # Data and licenses
 
-The [Apache-2.0 license](../LICENSE) covers this project's original source, tests, documentation and hypothetical example material. The wheel includes the example inputs and the attribution below. Tests and demos run on local files.
+The [Apache-2.0 license](../LICENSE) covers this project's original source, tests, documentation and hypothetical example material. The wheel includes the inputs for the three offline demos. The OpenMarket reproduction in the source checkout downloads its inputs from the publisher.
 
 | Included inputs or material | Source and rights |
 | --- | --- |
 | [`paired-quote.json`](../examples/paired-quote.json) and [`rule-risk.json`](../examples/rule-risk.json) | Original synthetic markets, prices, depth, clocks, fees and payout states. Apache-2.0. |
 | [`payroll-vintages/decisions.csv`](../examples/payroll-vintages/decisions.csv) | Hypothetical decisions that demonstrate what a join could have known at each cutoff. Apache-2.0. |
 | [`payroll-vintages/features.csv`](../examples/payroll-vintages/features.csv) | Two January 2024 payroll estimates and their embargo times from the U.S. Bureau of Labor Statistics. The public-domain data come from the [February 2 release](https://www.bls.gov/news.release/archives/empsit_02022024.htm) and [March 8 release](https://www.bls.gov/news.release/archives/empsit_03082024.htm). The example uses the scheduled embargo time as its availability proxy. [BLS copyright information](https://www.bls.gov/opub/copyright-information.htm) |
+
+## OpenMarket timing study
+
+Gregory Young published the BTC/USDT ticks, Polymarket observations and original pairings used by the [timing study](../examples/openmarket-btc/README.md). The dataset card identifies the public sample and declares Apache-2.0. The repository includes an original adapter, the input checksums and aggregate results. Each run reads three Parquet files from the pinned public release or a user-supplied copy. [Dataset card at the tested revision](https://huggingface.co/datasets/gregyoung14/openmarket-btc-polymarket/blob/74502466d1a7cef56395bfd8d0b465fbebc849cf/README.md) · [Young’s OpenMarket paper](https://arxiv.org/abs/2607.26245)
 
 ## Venue and archive inputs
 

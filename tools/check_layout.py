@@ -25,8 +25,12 @@ LICENSE_FILES = {
 }
 REQUIRED = ROOT_FILES | EXAMPLE_INPUTS | LICENSE_FILES | {
     ".github/workflows/ci.yml",
+    "docs/README.md",
     "docs/book-csv.md",
     "docs/feature-links.md",
+    "examples/README.md",
+    "examples/openmarket-btc/README.md",
+    "examples/openmarket-btc/reproduce.py",
     "examples/payroll-vintages/README.md",
     "examples/payroll-vintages/reproduce.py",
     f"{SOURCE}__init__.py",
@@ -59,6 +63,10 @@ def allowed_path(name):
         return path.suffix == ".md"
     if parts[0] in {"tests", "tools"}:
         return path.suffix == ".py"
+    if name == "examples/README.md":
+        return True
+    if parts[:2] == ("examples", "openmarket-btc"):
+        return len(parts) == 3 and path.name in {"README.md", "reproduce.py"}
     if parts[:2] == ("examples", "payroll-vintages"):
         return len(parts) == 3 and path.name in {"decisions.csv", "features.csv", "README.md", "reproduce.py"}
     return len(parts) == 2 and parts[0] == "examples" and path.suffix == ".json"

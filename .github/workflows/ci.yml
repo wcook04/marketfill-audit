@@ -65,3 +65,18 @@ jobs:
           assert set(first['original_issues']) == {'future_source', 'late_receipt'}
           assert first['replacement_candidates'][0]['value'] == '353000'
           PY
+      - name: Reproduce the documented public OpenMarket result
+        if: github.event_name == 'workflow_dispatch' && matrix.python == '3.12'
+        run: |
+          python -m pip install '.[openmarket]'
+          python examples/openmarket-btc/reproduce.py > "$RUNNER_TEMP/openmarket.txt"
+          python - "$RUNNER_TEMP/openmarket.txt" <<'PY'
+          from pathlib import Path
+          import sys
+
+          guide = Path("examples/openmarket-btc/README.md").read_text(encoding="utf-8")
+          expected = guide.split("```text\n", 1)[1].split("```", 1)[0]
+          observed = Path(sys.argv[1]).read_text(encoding="utf-8")
+          if observed != expected:
+              raise SystemExit(f"Public sample results differ from the guide:\n{observed}")
+          PY
